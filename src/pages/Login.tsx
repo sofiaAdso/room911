@@ -1,5 +1,4 @@
 import { useState } from "react";
-import Buton from "../componentes/Buton";
 import { apiService } from "../service/authService";
 
 interface LoginProps {
@@ -7,7 +6,7 @@ interface LoginProps {
   alEntrarEmpleado: (id: string) => void; 
 }
 
-const Login = ({ alEntrarAdmin, alEntrarEmpleado }: LoginProps) => {
+const Login = ({ alEntrarAdmin }: LoginProps) => {
   const [esVistaAdmin, setEsVistaAdmin] = useState(false);
   
   // Variables en inglés según Requerimiento C del documento
@@ -32,8 +31,26 @@ const Login = ({ alEntrarAdmin, alEntrarEmpleado }: LoginProps) => {
           setCargando(false);
           return;
         }
-        // Llamamos a la función que activará la vista de acceso (Verde/Rojo)
-        alEntrarEmpleado(internal_id);
+        
+        // Validar que el empleado existe y obtener su estado de acceso
+        try {
+          const resultado = await apiService.validateEmployeeId(internal_id);
+          if (resultado.success) {
+            // El usuario existe, ahora verificar si tiene acceso
+            if (resultado.access_status === 'Authorized') {
+              // Usuario autorizado - mostrar mensaje de acceso permitido
+              setMensajeError("✅ ACCESO PERMITIDO");
+            } else {
+              // Usuario existe pero acceso denegado
+              setMensajeError("❌ ACCESO DENEGADO");
+            }
+          } else {
+            // Usuario no existe
+            setMensajeError("❌ USUARIO NO EXISTE");
+          }
+        } catch {
+          setMensajeError("❌ USUARIO NO EXISTE");
+        }
       } else {
         // --- FLUJO ADMIN (CONSIDERACIÓN A) ---
         if (!username.trim() || !password.trim()) {
@@ -50,8 +67,8 @@ const Login = ({ alEntrarAdmin, alEntrarEmpleado }: LoginProps) => {
           setMensajeError(resultado.message || "ACCESO DENEGADO AL MÓDULO.");
         }
       }
-    } catch (error) {
-      console.error("Error en login:", error);
+    } catch (err) {
+      console.error("Error en login:", err);
       setMensajeError("FALLO DE COMUNICACIÓN CON EL SERVIDOR.");
     } finally {
       setCargando(false);
@@ -123,24 +140,79 @@ const Login = ({ alEntrarAdmin, alEntrarEmpleado }: LoginProps) => {
           </div>
         )}
 
-        <Buton onClick={manejarAccion} disabled={cargando}>
-          {cargando ? (
-            <span className="spinner-border spinner-border-sm me-2"></span>
-          ) : null}
-          {cargando ? "PROCESANDO..." : (esVistaAdmin ? "INGRESAR AL PANEL" : "VALIDAR IDENTIDAD")}
-        </Buton>
+
       </div>
 
+      <button 
+        className="btn fw-bold w-100"
+        style={{ 
+          backgroundColor: '#0A8070',
+          color: colorAguaMarina,
+          border: `2px solid ${colorAguaMarina}`,
+          borderRadius: '8px',
+          padding: '12px 16px',
+          fontSize: '0.95rem',
+          fontWeight: 600,
+          transition: 'all 0.3s ease',
+          boxShadow: `0 4px 15px rgba(10, 128, 112, 0.3)`
+        }}
+        disabled={cargando}
+        onMouseOver={(e) => {
+          if (!cargando) {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = `0 6px 20px rgba(127, 255, 212, 0.4)`;
+            e.currentTarget.style.backgroundColor = '#0C9F85';
+          }
+        }}
+        onMouseOut={(e) => {
+          e.currentTarget.style.transform = 'translateY(0)';
+          e.currentTarget.style.boxShadow = `0 4px 15px rgba(10, 128, 112, 0.3)`;
+          e.currentTarget.style.backgroundColor = '#0A8070';
+        }}
+        onClick={manejarAccion}
+      >
+        {cargando ? (
+          <span className="spinner-border spinner-border-sm me-2"></span>
+        ) : null}
+        {cargando ? "PROCESANDO..." : "VALIDAR ACCESO"}
+      </button>
+
       {mensajeError && (
-        <div className="alert alert-danger py-2 mt-3 small text-center bg-danger bg-opacity-10 border-danger text-danger">
-          <strong>⚠ ERROR:</strong> {mensajeError}
-        </div>
+        mensajeError.includes('PERMITIDO') ? (
+          <div className="alert py-2 mt-3 small text-center bg-success bg-opacity-10 border-success text-success" style={{ borderRadius: '8px' }}>
+            <strong>✅ ÉXITO:</strong> {mensajeError}
+          </div>
+        ) : (
+          <div className="alert alert-danger py-2 mt-3 small text-center bg-danger bg-opacity-10 border-danger text-danger" style={{ borderRadius: '8px' }}>
+            <strong>⚠ ERROR:</strong> {mensajeError}
+          </div>
+        )
       )}
 
-      <div className="mt-4 text-center border-top pt-3" style={{ borderColor: '#1e293b' }}>
+      <div className="mt-4 text-center pt-3">
         <button 
-          className="btn btn-link btn-sm text-decoration-none fw-bold" 
-          style={{ color: colorAguaMarina, fontSize: '0.8rem' }}
+          className="btn fw-bold w-100"
+          style={{ 
+            backgroundColor: '#0A8070',
+            color: colorAguaMarina,
+            border: `2px solid ${colorAguaMarina}`,
+            borderRadius: '8px',
+            padding: '10px 16px',
+            fontSize: '0.9rem',
+            fontWeight: 600,
+            transition: 'all 0.3s ease',
+            boxShadow: `0 4px 15px rgba(10, 128, 112, 0.3)`
+          }}
+          onMouseOver={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.boxShadow = `0 6px 20px rgba(127, 255, 212, 0.4)`;
+            e.currentTarget.style.backgroundColor = '#0C9F85';
+          }}
+          onMouseOut={(e) => {
+            e.currentTarget.style.transform = 'translateY(0)';
+            e.currentTarget.style.boxShadow = `0 4px 15px rgba(10, 128, 112, 0.3)`;
+            e.currentTarget.style.backgroundColor = '#0A8070';
+          }}
           onClick={() => {
             setEsVistaAdmin(!esVistaAdmin);
             setMensajeError("");

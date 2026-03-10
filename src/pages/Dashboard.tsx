@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Reportes from './reportes/Reportes';
 import Departamentos from './departamentos/Departamentos';
 import CargaMasiva from './cargaMasiva/CargaMasiva';
+import Administradores from './administradores/Administradores';
 
 interface Empleado {
   employee_id?: number;
@@ -36,7 +37,7 @@ const getStatus = (e: unknown): string => {
 };
 
 const Dashboard = ({ alSalir }: { alSalir: () => void }) => {
-  const [seccionActiva, setSeccionActiva] = useState<'dash' | 'admins' | 'reportes' | 'departamentos' | 'cargaMasiva'>('dash');
+  const [seccionActiva, setSeccionActiva] = useState<'dash' | 'admins' | 'reportes' | 'departamentos' | 'cargaMasiva' | 'administradores'>('dash');
   const [employees, setEmployees] = useState<Empleado[]>([]);
   const [nuevoEmp, setNuevoEmp] = useState<Empleado>({
     identification: '',
@@ -172,6 +173,7 @@ const Dashboard = ({ alSalir }: { alSalir: () => void }) => {
           <button className={`btn text-start p-3 border-0 ${seccionActiva === 'departamentos' ? 'btn-primary' : 'text-white opacity-75'}`} onClick={() => setSeccionActiva('departamentos')}>🏢 Departamentos</button>
           <button className={`btn text-start p-3 border-0 ${seccionActiva === 'reportes' ? 'btn-primary' : 'text-white opacity-75'}`} onClick={() => setSeccionActiva('reportes')}>📄 Reportes</button>
           <button className={`btn text-start p-3 border-0 ${seccionActiva === 'cargaMasiva' ? 'btn-primary' : 'text-white opacity-75'}`} onClick={() => setSeccionActiva('cargaMasiva')}>📤 Carga Masiva</button>
+          <button className={`btn text-start p-3 border-0 ${seccionActiva === 'administradores' ? 'btn-primary' : 'text-white opacity-75'}`} onClick={() => setSeccionActiva('administradores')}>🔐 Administradores</button>
         </nav>
         <button className="btn btn-outline-danger w-100 mt-5 fw-bold" onClick={alSalir}>SALIR</button>
       </div>
@@ -421,6 +423,10 @@ const Dashboard = ({ alSalir }: { alSalir: () => void }) => {
 
         {seccionActiva === 'cargaMasiva' && (
           <CargaMasiva />
+        )}
+
+        {seccionActiva === 'administradores' && (
+          <Administradores />
         )}
       </div>
     </div>

@@ -31,6 +31,7 @@ interface Props {
 const Reportes = ({ employees, total, autorizados, denegados }: Props) => {
   const [selectedDept, setSelectedDept] = useState<string>('Todos');
   const [onlyAuthorized, setOnlyAuthorized] = useState<boolean>(false);
+  const [departamentosList, setDepartamentosList] = useState<string[]>(['Todos']);
   const [historico, setHistorico] = useState<IntentoAcceso[]>(() => {
     const saved = localStorage.getItem('historialAccesos');
     if (saved) {
@@ -43,6 +44,56 @@ const Reportes = ({ employees, total, autorizados, denegados }: Props) => {
     return [];
   });
   const [activeTab, setActiveTab] = useState<'reportes' | 'historial'>('reportes');
+
+  // Cargar departamentos desde el backend
+  useEffect(() => {
+    const cargarDepartamentos = async () => {
+      try {
+        console.log('Intentando cargar departamentos desde backend...');
+        const response = await fetch('http://localhost:8080/api/departments');
+        console.log('Respuesta recibida:', response.status, response.ok);
+        
+        if (response.ok) {
+          const data = await response.json();
+          console.log('Departamentos recibidos del backend:', data);
+          console.log('Cantidad de departamentos:', data.length);
+          
+          const nombres = data.map((d: { department_name: string }) => d.department_name);
+          console.log('Nombres extraídos:', nombres);
+          
+          const listaFinal = ['Todos', ...nombres];
+          console.log('Lista final de departamentos:', listaFinal);
+          setDepartamentosList(listaFinal);
+        } else {
+          console.warn('Backend no disponible, usando departamentos de empleados cargados');
+          // Fallback: extraer departamentos únicos de los empleados
+          const deptSet = new Set<string>();
+          employees.forEach(emp => {
+            if (emp.department_name && emp.department_name.trim() !== '') {
+              deptSet.add(emp.department_name);
+            }
+          });
+          const deptArray = Array.from(deptSet).sort();
+          console.log('Departamentos extraídos de empleados:', deptArray);
+          setDepartamentosList(['Todos', ...deptArray]);
+        }
+      } catch (error) {
+        console.error('Error cargando departamentos desde backend:', error);
+        console.log('Usando fallback: extrayendo de empleados');
+        // Fallback: extraer departamentos únicos de los empleados
+        const deptSet = new Set<string>();
+        employees.forEach(emp => {
+          if (emp.department_name && emp.department_name.trim() !== '') {
+            deptSet.add(emp.department_name);
+          }
+        });
+        const deptArray = Array.from(deptSet).sort();
+        console.log('Departamentos extraídos de empleados (fallback):', deptArray);
+        setDepartamentosList(['Todos', ...deptArray]);
+      }
+    };
+    cargarDepartamentos();
+  }, [employees]);
 
   const agregarIntento = useCallback((identification: string, nombre: string, resultado: 'Éxito' | 'Rechazado') => {
     const ahora = new Date();
@@ -66,12 +117,6 @@ const Reportes = ({ employees, total, autorizados, denegados }: Props) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).agregarIntentoAcceso = agregarIntento;
   }, [agregarIntento]);
-
-  const departamentosList = useMemo(() => {
-    const set = new Set<string>();
-    employees.forEach(e => { if (e.department_name) set.add(e.department_name); });
-    return ['Todos', ...Array.from(set)];
-  }, [employees]);
 
   const filtered = useMemo(() => {
     return employees.filter(e => {

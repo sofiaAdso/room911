@@ -1,7 +1,6 @@
 import { useState } from "react";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
-import AccesoRoom911 from "./pages/AccesoRoom911"; // Ya no dará error si creaste el archivo anterior
 
 function App() {
   const [vista, setVista] = useState<"login" | "admin" | "empleado">("login");
@@ -22,12 +21,8 @@ function App() {
       {vista === "login" && (
         <Login 
           alEntrarAdmin={() => setVista("admin")} 
-          alEntrarEmpleado={() => setVista("empleado")} 
+          alEntrarEmpleado={() => setVista("login")} 
         />
-      )}
-
-      {vista === "empleado" && (
-        <AccesoRoom911 alVolver={regresarAlInicio} />
       )}
     </div>
   );
